@@ -1,0 +1,9 @@
+<body style="margin:0;background:#d9d4c8"><canvas id=c></canvas><script type=module>
+import * as THREE from 'three'; import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { SPECIES, speciesGeometry, flowerMaterial } from '/src/flowers.js';
+const a=+new URLSearchParams(location.search).get('a')||0, W=8,Hn=6,S=230; const r=new THREE.WebGLRenderer({canvas:c,antialias:true}); r.setSize(W*S,Hn*S); r.toneMapping=THREE.AgXToneMapping; r.toneMappingExposure=1.5; r.setScissorTest(true);
+const sc=new THREE.Scene(); sc.background=new THREE.Color('#cfd4c4'); sc.environment=new THREE.PMREMGenerator(r).fromScene(new RoomEnvironment()).texture; sc.environmentIntensity=.7; const l=new THREE.DirectionalLight('#fff3dc',2.6); l.position.set(1,2,1.6); sc.add(l);
+const cam=new THREE.PerspectiveCamera(20,1,.1,10), m=flowerMaterial();
+for(let i=0;i<48&&a+i<144;i++){ const g=speciesGeometry(a+i); g.computeBoundingBox(); const b=g.boundingBox, h=b.max.y; const o=new THREE.Mesh(g,m); sc.add(o); const f=Math.min(h,.42); cam.position.set(.25,h+.2,f*3.3+.25); cam.lookAt(0,h-f*.48,0); const x=i%W*S,y=(Hn-1-(i/W|0))*S; r.setViewport(x,y,S,S); r.setScissor(x,y,S,S); r.render(sc,cam); sc.remove(o); const d=document.createElement('div'); d.textContent=SPECIES[a+i].n; d.style=`position:absolute;font:bold 15px sans-serif;left:${x+5}px;top:${(i/W|0)*S+4}px`; document.body.append(d); }
+document.title='ok';
+</script>
