@@ -30,9 +30,19 @@ export async function login(id, pw) {
   if (!a || await hash(pw, a.salt) !== a.hash) throw new Error('Şifre yanlış.' + (a?.hint ? ` İpucu: ${a.hint}` : ''));
   return a;
 }
-export function deleteAccount(id) { write(ACC, accounts().filter((a) => a.id !== id)); localStorage.removeItem(saveKey(id)); localStorage.removeItem(bakKey(id)); }
+export function deleteAccount(id) { write(ACC, accounts().filter((a) => a.id !== id)); for (const k of [saveKey(id), bakKey(id), `${P}v1:${id}`]) localStorage.removeItem(k); }
 
-const valid = (s) => s && s.v === 1 && typeof s.state === 'string' && /^[012]{3456}$/.test(s.state);
+// v1: ilk sürüm (3456 çiçek). v2: 5184 çiçek; '0' yerde, '1' sepette, 'a'-'i' kendi türünün kaçıncı saksısında.
+const valid = (s) => s && typeof s.state === 'string' && (s.v === 1 ? /^[012]{3456}$/ : s.v === 2 ? /^[01a-i]{5184}$/ : /$^/).test(s.state);
+export const progress = (s) => (s.v === 1 ? s.state.split('2').length - 1 : s.state.replace(/[01]/g, '').length) / s.state.length;
+const OLD = { basket: [3, 8, 20, 40, 70], speed: [4, 12, 30], reach: [4, 12, 25], bunch: [6], guide: [8], multi: [10, 25, 50], cat: [12, 35, 80], magnet: [15, 35, 70], eye: [18], sense: [20], auto: [45] };
+// İlk sürümün kaydını yeni dükkana taşır: ilerleme oranı, anahtarlar, stickerlar ve başarımlar korunur, yetenek puanları iade edilir.
+export function upgrade(s, id) {
+  if (s.v !== 1) return s; try { if (id) write(`${P}v1:${id}`, s); } catch { /* yer yoksa ana yedek yine durur */ }
+  const n = Math.round(progress(s) * 5184), st = new Array(5184).fill('0'); for (let k = 0; k < n; k++) { const pot = Math.floor(k / 36), sp = pot % 16, loc = Math.floor(pot / 16); st[sp * 324 + loc * 36 + k % 36] = 'abcdefghi'[loc]; }
+  let back = 0; for (const [k, l] of Object.entries(s.skills || {})) for (let j = 0; j < l; j++) back += OLD[k]?.[j] || 0;
+  return { ...s, v: 2, state: st.join(''), basket: [], sel: 0, drops: {}, skills: {}, points: (s.points || 0) + back, upgraded: true };
+}
 export function loadSave(id) {
   const s = read(saveKey(id));
   if (valid(s)) { try { write(bakKey(id), s); } catch { /* yedek yazılamadı, ana kayıt sağlam */ } return s; }
@@ -41,7 +51,7 @@ export function loadSave(id) {
 }
 export const peek = (id) => { const s = read(saveKey(id)); return valid(s) ? s : null; };
 export function storeSave(id, s) { s.at = Date.now(); write(saveKey(id), s); }
-export function clearSave(id) { localStorage.removeItem(saveKey(id)); localStorage.removeItem(bakKey(id)); }
+export function clearSave(id) { for (const k of [saveKey(id), bakKey(id), `${P}v1:${id}`]) localStorage.removeItem(k); }
 
 // Aynı hesabın iki sekmede açılıp birbirinin kaydını ezmesini önler
 let release = null;

@@ -1,8 +1,8 @@
 // Klavye + fare + oyun kolu -> ortak eylemler
 export const input = { mx: 0, my: 0, lookX: 0, lookY: 0, held: {}, pressed: new Set(), device: 'kbm', padConnected: false };
-const KEYS = { KeyE: 'pick', KeyF: 'place', KeyQ: 'prev', KeyR: 'next', ShiftLeft: 'sprint', ShiftRight: 'sprint', Space: 'jump', KeyM: 'map', Tab: 'map', KeyK: 'skills', KeyC: 'album', KeyB: 'awards', KeyV: 'view', KeyG: 'magnet', KeyX: 'drop', Escape: 'pause', KeyP: 'pause', KeyH: 'help' };
+const KEYS = { KeyE: 'pick', KeyF: 'place', KeyQ: 'prev', KeyR: 'next', ShiftLeft: 'sprint', ShiftRight: 'sprint', Space: 'jump', KeyM: 'map', Tab: 'map', KeyK: 'skills', KeyC: 'album', KeyB: 'awards', KeyV: 'view', KeyT: 'focus', Digit1: 'sk0', Digit2: 'sk1', Digit3: 'sk2', Digit4: 'sk3', Digit5: 'sk4', Digit6: 'sk5', KeyX: 'drop', Escape: 'pause', KeyP: 'pause', KeyH: 'help' };
 // Standart eşleme: 0 A, 1 B, 2 X, 3 Y, 4 LB, 5 RB, 6 LT, 7 RT, 8 Back, 9 Start, 10 L3, 11 R3, 12-15 D-pad
-const PAD = { 0: 'pick', 7: 'pick', 2: 'place', 6: 'place', 1: 'jump', 3: 'magnet', 4: 'prev', 5: 'next', 8: 'map', 9: 'pause', 10: 'sprint', 11: 'view', 12: 'skills', 13: 'album', 14: 'drop', 15: 'awards' };
+const PAD = { 0: 'pick', 7: 'pick', 2: 'place', 6: 'place', 1: 'jump', 3: 'use', 4: 'prev', 5: 'next', 8: 'map', 9: 'pause', 10: 'sprint', 11: 'focus', 12: 'skills', 13: 'drop', 14: 'slotL', 15: 'slotR' };
 const keys = new Set(), mouse = new Set(), padPrev = {}; let padHeld = {}, dx = 0, dy = 0, sprintLatch = false;
 export const nav = { handler: null, active: () => false };   // menü gezintisi (oyun kolu)
 const repeat = { dir: null, t: 0 };
@@ -26,10 +26,10 @@ export function initInput(canvas) {
   canvas.addEventListener('mousedown', (e) => {
     if (nav.active()) return;
     if (document.pointerLockElement !== canvas) { lockPointer(canvas); return; }
-    const a = e.button === 0 ? 'pick' : e.button === 2 ? 'place' : null;
+    const a = e.button === 0 ? 'pick' : e.button === 2 ? 'place' : e.button === 1 ? 'focus' : null; if (e.button === 1) e.preventDefault();
     if (a) { mouse.add(a); input.pressed.add(a); }
   });
-  addEventListener('mouseup', (e) => mouse.delete(e.button === 0 ? 'pick' : 'place'));
+  addEventListener('mouseup', (e) => mouse.delete(e.button === 0 ? 'pick' : e.button === 2 ? 'place' : 'focus'));
   addEventListener('contextmenu', (e) => { if (e.target === canvas) e.preventDefault(); });
   canvas.addEventListener('wheel', (e) => { if (!nav.active()) input.pressed.add(e.deltaY > 0 ? 'next' : 'prev'); }, { passive: true });
 }

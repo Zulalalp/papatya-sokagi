@@ -1,14 +1,13 @@
-// 144 gerçek çiçek türü. Her tür kendi yapısı, doğal rengi ve boyutuyla modellenir; aynı çiçeğin başka renkli kopyası yoktur.
-// Her türden 24 çiçek vardır (toplam 3456) ve bunlar boy, açılma ve ton olarak birbirinden hafifçe ayrılır.
+// Çiçek kitaplığı: 144 gerçek tür. Oyunda bunların 16'sı toplanır (her birinden 324 tane), diğerleri dükkanın süsüdür.
 import * as THREE from 'three';
 
-export const PER_VASE = 24, PER_STAND = 6, SPECIES_N = 144, STANDS_N = SPECIES_N / PER_STAND, TOTAL = PER_VASE * SPECIES_N;
-export const speciesOf = (i) => Math.floor(i / PER_VASE);
+export const SPECIES_N = 16, PER_VASE = 36, VASES_PER = 9, PER_SPECIES = PER_VASE * VASES_PER, TOTAL = PER_SPECIES * SPECIES_N, PER_STAND = 6, STANDS_N = 24, VASES_N = STANDS_N * PER_STAND;
+export const speciesOf = (i) => Math.floor(i / PER_SPECIES);
 
 const PETAL = 0, CENTER = 1, GREEN = 2, { sin, cos, PI, max, min, sqrt, floor, abs } = Math, TAU = PI * 2;
 /* Pastel palet: doğal renklerin doygunluğunu düşürüp açar */
 const cc = new Map(), hsl = {};
-function C(hex) { let c = cc.get(hex); if (!c) { c = new THREE.Color(hex); c.getHSL(hsl, THREE.SRGBColorSpace); c.setHSL(hsl.h, min(1, hsl.s * .86), .05 + hsl.l * .87, THREE.SRGBColorSpace); cc.set(hex, c); } return c; }
+function C(hex) { let c = cc.get(hex); if (!c) { c = new THREE.Color(hex); c.getHSL(hsl, THREE.SRGBColorSpace); c.setHSL(hsl.h, min(1, hsl.s * 1.08), .025 + hsl.l * .92, THREE.SRGBColorSpace); cc.set(hex, c); } return c; }
 const LEAF = '#5f8046', SAGE = '#7d9474', DEEP = '#48693c', WOODY = '#6b4f38';
 
 const PROF = {
@@ -75,8 +74,7 @@ const bellF = (len, r, col, lobes = 5, flare = .9) => (b) => { b.lathe([[r * .25
 
 const S = (n, f, size = 1) => ({ n, f, size });
 /* ---------- 24 tezgâh x 6 tür ---------- */
-export const STAND_NAMES = ['Bahçe Klasikleri', 'Bahar Soğanlıları', 'Kesme Çiçekler', 'Kır Çiçekleri', 'Zarif Gövdeler', 'Tropikler', 'Orkideler', 'Güneş Sevenler', 'Mor Başaklar', 'Gölge Bahçesi', 'Sarmaşıklar', 'Çiçekli Dallar', 'Su Kenarı', 'Küre Çiçekler', 'Dağ Çiçekleri', 'Çan Çiçekleri', 'Şifalı Bahçe', 'Yaz Saksıları', 'Yaban Otları', 'Gece Bahçesi', 'Tüylü Buket', 'Kaya Bahçesi', 'Güney Rüzgârı', 'Nadir Güzeller'];
-export const SPECIES = [
+export const LIB = [
   // Bahçe Klasikleri
   S('Gül', (b) => { b.leaf = DEEP; b.stem(.46); for (const [y, a] of [[.16, 0], [.28, 2.4]]) for (const d of [-.5, 0, .5]) b.petal({ yaw: a + d, y, len: d ? .09 : .13, w: .032, pitch: .5, curl: -.6, cup: .5, col: [DEEP, DEEP], part: GREEN }); b.head(.45, .3, () => { b.calyx(5, .07, .014, 0, 0); layers(b, ['#e8798a', '#f6b9bf', '#f3d7b0'], [[5, .125, .075, .15, .75], [5, .118, .07, .55, .75, .012], [5, .105, .06, .9, .6, .02], [4, .095, .05, 1.15, .5, .026], [4, .08, .038, 1.3, .5, .03], [3, .07, .026, 1.42, .4, .034]], { cup: .75 }); }); }),
   S('Şakayık', (b) => { b.leaf = DEEP; b.stem(.42); b.leaves(5, .12, .3, { len: .16, w: .032 }); b.head(.42, .25, () => { layers(b, ['#e58fb0', '#fbdde6'], [[7, .15, .068, .1, 1.0], [8, .14, .06, .45, 1.1, .015], [9, .12, .05, .75, 1.1, .025], [9, .1, .042, 1.0, 1.0, .03], [7, .085, .034, 1.2, .8, .034]], { cup: .8, notch: .14, wave: .006 }); b.stamens(12, .05, 1.2, '#f2dc8a', '#e8b93c', .03); }); }, 1.1),
@@ -246,10 +244,22 @@ export const SPECIES = [
   S('Aztek Zambağı', (b) => { b.stem(.42, .008); b.blades(3, .3, .01); b.head(.42, 1.25, () => { b.petal({ yaw: -PI / 2, len: .14, w: .034, pitch: .6, curl: -.3, shape: 'point', seg: 8, col: ['#a83c44', '#d9646a'] }); for (const s of [-1, 1]) { b.petal({ yaw: -PI / 2 + s * 1.15, len: .14, w: .015, pitch: .5, curl: -1.0, shape: 'point', seg: 8, col: ['#a83c44', '#d9646a'] }); b.petal({ yaw: PI / 2 + s * .28, r: .002, len: .135, w: .019, pitch: .5, curl: -.6, cup: 1.0, shape: 'point', seg: 8, col: ['#a83c44', '#d05860'] }); } b.petal({ yaw: PI / 2, r: .002, y: -.003, len: .145, w: .024, pitch: .45, curl: -.6, cup: 1, shape: 'point', seg: 8, col: ['#a83c44', '#d05860'] }); b.at(0, 0, .01, .75, 0, 0, 1, () => b.stamens(6, .12, 1.4, '#d9646a', '#f0c850', 0, .006)); }); }, 1.05),
   S('Krokozmiya', (b) => { b.blades(6, .4, .011); b.tube([[0, 0, 0], [0, .35, 0], [.04, .53, 0], [.18, .56, 0]], .0055, '#8a7a50', .0025); for (let i = 0; i < 10; i++) { const t = i / 9, x = .03 + t * .15, y = .5 + .06 * sin(t * 1.5); b.at(x, y, (i % 2 ? .008 : -.008), (i % 2 ? .5 : -.5), 0, -.2, 1 - t * .6, () => { if (t > .62) { fBud(.0085, '#d9803c', '#ee9858', 2)(b); return; } fTube(.025, .003, .006, ['#ee9a50', '#ee8a48'], 0)(b); b.ring(6, { r: .005, y: .023, len: .046, w: .0115, pitch: .65, curl: -.5, shape: 'oval', seg: 4, kx: 2, col: ['#f7c060', '#ee8048'] }); b.stamens(3, .05, 1.2, '#f3a060', '#e0a030', .02, .0034); }); } }, 1.05),
 ];
-export const vaseName = (v) => SPECIES[v].n;
+// Oyundaki türler: [ad, büyütme]
+const GAME = [['Gül', 1.45], ['Ayçiçeği', 1.2], ['Lale', 1.4], ['Lavanta', 1.4], ['Kelebek Orkidesi', 1.35], ['Papatya', 1.55], ['Ortanca', 1.3], ['Gelincik', 1.45], ['Zambak', 1.35], ['Şakayık', 1.4], ['Nergis', 1.5], ['Süsen', 1.4], ['Gerbera', 1.4], ['Kalla', 1.4], ['Sümbül', 1.5], ['Karanfil', 1.45]];
+export const SPECIES = GAME.map(([n, k]) => { const l = LIB.find((s) => s.n === n); return { ...l, size: l.size * k * .92 }; });
+export const nameOf = (s) => SPECIES[s].n;
+/* Yerleşim: her türün bir tam rafı (6 saksı) ve başka bir bölgede paylaşılan yarım rafı (3 saksı) vardır. */
+export const vaseSpecies = new Uint8Array(VASES_N), speciesVases = Array.from({ length: SPECIES_N }, () => []);
+const SHARED = [[1, 5], [0, 4], [2, 3], [1, 3]];
+for (let r = 0; r < 4; r++) { const full = [0, 4, 8, 12].map((k) => k + r), half = [0, 4, 8, 12].map((k) => k + (r + 1) % 4); let f = 0, h = 0; for (let k = 0; k < 6; k++) { const sh = SHARED[r].includes(k), a = sh ? half[h++] : full[f++], b = sh ? half[h++] : a; for (let c = 0; c < 6; c++) { const v = (r * 6 + k) * 6 + c, sp = c < 3 ? a : b; vaseSpecies[v] = sp; speciesVases[sp].push(v); } } }
+export const standCode = (s) => 'ABCD'[Math.floor(s / 6)] + (s % 6 + 1);
+// Bir türün rafları: [{ s, n: saksı sayısı }]
+export const shelvesOf = (sp) => { const m = new Map(); for (const v of speciesVases[sp]) { const s = Math.floor(v / PER_STAND); m.set(s, (m.get(s) || 0) + 1); } return [...m].map(([s, n]) => ({ s, n })); };
 
 const geoCache = new Map();
-export function speciesGeometry(s, variant = 0, low = false) { const k = `${s}:${variant}:${low}`; if (!geoCache.has(k)) { const b = new B(low, variant ? .8 : 1.04, s + 1 + variant * 500); SPECIES[s].f(b); const g = b.build(), z = SPECIES[s].size; g.scale(z, z, z); geoCache.set(k, g); } return geoCache.get(k); }
+function make(sp, key, variant, low) { const k = `${key}:${variant}:${low}`; if (!geoCache.has(k)) { const b = new B(low, variant ? .84 : 1.04, sp.n.length * 31 + sp.n.charCodeAt(0) + variant * 500); sp.f(b); const g = b.build(); g.scale(sp.size, sp.size, sp.size); geoCache.set(k, g); } return geoCache.get(k); }
+export const speciesGeometry = (s, variant = 0, low = false) => make(SPECIES[s], s, variant, low);
+export const libGeometry = (n, variant = 0, low = true) => make(LIB.find((s) => s.n === n), n, variant, low);
 
 /* Çiçeğin haritada ve ışıklarda kullanılan ortalama rengi */
 const mainCol = [];

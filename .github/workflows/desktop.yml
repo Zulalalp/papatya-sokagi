@@ -1,14 +1,12 @@
 name: Masaüstü sürümü (Windows / macOS / Linux)
-# Actions sayfasındaki "Run workflow" düğmesiyle ya da "v1.0.0" gibi bir etiketle kurulum dosyalarını Releases sayfasına koyar.
+# Actions sayfasındaki "Run workflow" düğmesi, package.json içindeki sürümü Releases sayfasına koyar. Kurulu oyunlar yeni sürümü oradan görür.
 on:
   push: { tags: ['v*'] }
   workflow_dispatch:
-    inputs:
-      surum: { description: 'Sürüm adı', default: 'v1.0.0', required: true }
 permissions: { contents: write }
 jobs:
   build:
-    strategy: { fail-fast: false, matrix: { os: [windows-latest, macos-latest, ubuntu-latest] } }
+    strategy: { matrix: { os: [windows-latest, ubuntu-latest] } }
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -16,15 +14,32 @@ jobs:
         with: { node-version: 22, cache: npm }
       - run: npm ci
       - run: npm run dist
+      # latest*.yml ve blockmap dosyaları oyun içi güncelleme için gereklidir
       - uses: actions/upload-artifact@v4
-        with: { name: 'paket-${{ matrix.os }}', path: "release/*.exe\nrelease/*.dmg\nrelease/*.AppImage\n" }
+        with: { name: 'paket-${{ matrix.os }}', if-no-files-found: error, path: "release/*.exe\nrelease/*.AppImage\nrelease/*.blockmap\nrelease/latest*.yml\n" }
   release:
     needs: build
-    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with: { path: paket, merge-multiple: true }
-      - run: gh release create "$SURUM" paket/* --target "$GITHUB_SHA" --title "Papatya Sokağı Çiçekçisi $SURUM" --generate-notes
-        env: { GH_TOKEN: '${{ github.token }}', SURUM: '${{ inputs.surum || github.ref_name }}' }
+      - run: |
+          test -f paket/latest.yml && test -f paket/latest-linux.yml
+          V="v$(node -p "require('./package.json').version")"
+          node -p "require('./src/news.json').map(x => '- ' + x).join('\n')" > notlar.md
+          gh release create "$V" paket/* --target "$GITHUB_SHA" --title "Papatya Sokağı Çiçekçisi $V" --notes-file notlar.md
+        env: { GH_TOKEN: '${{ github.token }}' }
+  # Mac makinesi bazen saatlerce sıra bekletir; bu yüzden diğerlerini bekletmeden sonradan eklenir.
+  mac:
+    needs: release
+    continue-on-error: true
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run dist
+      - run: gh release upload "v$(node -p "require('./package.json').version")" release/*.dmg
+        env: { GH_TOKEN: '${{ github.token }}' }

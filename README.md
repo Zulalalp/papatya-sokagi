@@ -1,15 +1,17 @@
 # 🌼 Papatya Sokağı Çiçekçisi
 
-Büyükannenden kalan vintage çiçekçi dükkanını toparladığın cozy bir 3D oyun. Yere saçılmış **3456 çiçeği** adlarının yazdığı vazo ve saksılara yerleştir. Dükkanda **144 farklı çiçek türü** var: lale, gül, orkide, ayçiçeği, şakayık, ortanca... Aynı çiçeğin başka renkli kopyası yok; her tür kendi biçimi, doğal rengi ve boyutuyla modellendi. Her türden 24 çiçek bulunur ve bunlar da boy, açılma ve ton olarak birbirinden ayrılır.
+Büyükannenden kalan vintage çiçekçi dükkanını toparladığın cozy bir 3D oyun. Lodosun yere saçtığı **5184 çiçeği** (16 tür, her birinden 324 tane) dükkan haritasına bakarak doğru raflardaki saksılara yerleştir. Güller, laleler, ayçiçekleri, orkideler... Her tür kendi biçimi, rengi ve boyutuyla modellendi; aynı türün çiçekleri de boy, açılma ve ton olarak birbirinden ayrılır.
 
 ![Vitrin Salonu](docs/ekran.jpg)
 ![Arka Bahçe](docs/bahce.jpg)
 
 ## Özellikler
 - Dört bölüm: Vitrin Salonu, Sera, Atölye, Arka Bahçe. Bir de kilitli gizli oda.
-- 24 tezgâh, 144 vazo ve saksı, mini harita ve büyük harita
-- 11 yetenek: büyük sepet, mıknatıs, yol gösteren, yardımcı kedi...
-- 10 gizli anahtar, 20 gizli sticker, 16 başarım
+- 24 raf, 144 saksı (saksı başına 36 çiçek), raf bilgilerini gösteren dükkan haritası
+- Baktığın çiçeğin kenarı parlar, istersen yalnızca seçtiğin türü toplarsın
+- 6 süreli yetenek (kullan, dinlensin) ve 3 kalıcı yetenek, hepsi 5 seviye
+- Oyun içi güncelleme bildirimi
+- 10 gizli anahtar, 20 gizli sticker, 17 başarım
 - Kişiselleştirilebilir karakter
 - Klavye + fare ve oyun kolu desteği (menüler ve yazı girişi dahil)
 - Aynı cihazda birden fazla şifreli hesap, her hamlede otomatik kayıt
@@ -20,12 +22,14 @@ Büyükannenden kalan vintage çiçekçi dükkanını toparladığın cozy bir 3
 | Yürü / bak | WASD · fare | Sol / sağ çubuk |
 | Topla, eşya al | Sol tık / E | A / RT |
 | Yerleştir | Sağ tık / F | X / LT |
-| Çiçek seç | Tekerlek / Q R | LB / RB |
+| Yalnızca bir türü seç | T / orta tık | R3 |
+| Sepette tür değiştir | Tekerlek / Q R | LB / RB |
+| Yetenek kullan | 1 – 6 | D-pad sol/sağ, Y |
 | Koş · zıpla | Shift · Boşluk | L3 · B |
-| Yere bırak | X | D-pad sol |
-| Harita · yetenek | M · K | Back · D-pad yukarı |
-| Katalog · başarım | C · B | D-pad aşağı · sağ |
-| Kamera · mıknatıs | V · G | R3 · Y |
+| Yere bırak | X | D-pad aşağı |
+| Harita · yetenek al | M · K | Back · D-pad yukarı |
+| Katalog · başarım | C · B | Duraklat menüsü |
+| Kamera | V | Ayarlar |
 | Duraklat | Esc / P | Start |
 
 ## Kayıtlar
@@ -43,7 +47,11 @@ npm run desktop   # masaüstü penceresinde aç
 npm run dist      # kurulum dosyası üret
 npm test          # uçtan uca test (Playwright gerekir)
 ```
-`main` dalına her gönderim oyunu GitHub Pages'te yayınlar (Settings → Pages → Source: **GitHub Actions**). `v1.0.0` gibi bir etiket, Windows, macOS ve Linux paketlerini Releases sayfasına ekler.
+`main` dalına her gönderim oyunu GitHub Pages'te yayınlar (Settings → Pages → Source: **GitHub Actions**). 
+
+### Yeni sürüm çıkarmak
+1. `package.json` içindeki `version` değerini artır, `src/news.json` içine yenilikleri yaz ve `main` dalına gönder. Linkten oynayanlar güncellemeyi hemen görür.
+2. Actions → **Masaüstü sürümü** → **Run workflow**. Windows'a kurulmuş oyunlar yeni sürümü bu adımdan sonra görür.
 
 ## Teşekkür
 Mobilya, doku, insan gövdesi ve ışık kaynakları [CREDITS.md](CREDITS.md) dosyasında. Hepsi CC0 (kamu malı).
