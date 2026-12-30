@@ -33,7 +33,7 @@ export function pumpThumbs() { for (let n = 0; n < 4 && lazy.length; n++) { cons
 export const isOpen = () => stack.length > 0;
 export const topName = () => stack.at(-1)?.name;
 export function open(name, ...args) { const el = screens[name](...args); el.classList.add('screen'); stack.at(-1)?.el.setAttribute('hidden', ''); stack.push({ name, el, args }); root.append(el); closeOsk(); if (input.device === 'pad' || el.querySelector('[data-auto]')) (el.querySelector('[data-auto]') || focusables()[0])?.focus(); game.onMenu(true); }
-export function close() { const s = stack.pop(); if (!s) return; s.el.remove(); closeOsk(); const p = stack.at(-1); if (p) { p.el.removeAttribute('hidden'); refresh(); } else if (queue.length) open(...queue.shift()); else game.onMenu(false); }
+export function close() { const s = stack.pop(); if (!s) return; if (s.name === 'create') importing = null; s.el.remove(); closeOsk(); const p = stack.at(-1); if (p) { p.el.removeAttribute('hidden'); refresh(); } else if (queue.length) open(...queue.shift()); else game.onMenu(false); }
 const queue = []; export function openQueue(l) { queue.push(...l); open(...queue.shift()); }
 export function closeAll() { while (stack.length) stack.pop().el.remove(); closeOsk(); lazy.length = queue.length = 0; }
 export function refresh() { const s = stack.at(-1); if (!s) return; const i = focusables().indexOf(document.activeElement), sc = s.el.querySelector('.card')?.scrollTop, n = screens[s.name](...s.args); n.classList.add('screen'); s.el.replaceWith(n); s.el = n; const c = n.querySelector('.card'); if (c) c.scrollTop = sc; if (i >= 0) focusables()[i]?.focus({ preventScroll: true }); }
@@ -84,10 +84,11 @@ const screens = {
       btn('+ Yeni hesap aç', () => open('create', {}), 'go'), btn('Kayıt dosyası yükle', () => importFile())), h('p', { class: 'dim', style: 'margin:12px 0 0' }, `Sürüm ${VERSION}`)));
   },
   create({ root: first } = {}) {
-    const [n, nl] = field('Kullanıcı adı', { 'data-auto': 1 }), [p, pl] = field('Şifre (en az 4 karakter)', { type: 'password', maxLength: 64 }), [k, kl] = field('Şifre ipucu (isteğe bağlı)', { maxLength: 60 }), err = h('div', { class: 'err' });
-    const go = busy(err, async () => { const a = await db.createAccount(n.value, p.value, k.value); const s = importing; importing = null; if (!await db.lockAccount(a.id)) throw new Error('Hesap kilitlenemedi.'); if (s) db.storeSave(a.id, s); game.start(a, !s); });
-    return h('div', { class: 'side' }, card('s', h('h1', {}, first ? 'Papatya Sokağı Çiçekçisi' : 'Yeni hesap'), h('p', { class: 'dim' }, importing ? 'Yüklenen kayıt bu yeni hesaba bağlanacak.' : first ? 'Büyükannenin eski çiçekçi dükkanı sana kaldı ama içerisi biraz dağınık. Hoş geldin!' : 'Her hesabın kendi dükkanı ve kaydı olur.'),
-      h('form', { class: 'col', onsubmit: (e) => { e.preventDefault(); go(); } }, nl, pl, kl, err, h('button', { class: 'btn go', type: 'submit' }, 'Hesabı aç ve başla'), !first && btn('Geri', () => { importing = null; close(); }), first && !importing && btn('Kayıt dosyası yükle', () => importFile())),
+    const [n, nl] = field('Kullanıcı adı', { 'data-auto': 1, value: importing?.name || '' }), [p, pl] = field('Şifre (en az 4 karakter)', { type: 'password', maxLength: 64 }), [k, kl] = field('Şifre ipucu (isteğe bağlı)', { maxLength: 60 }), err = h('div', { class: 'err' });
+    const go = busy(err, async () => { const a = await db.createAccount(n.value, p.value, k.value); const s = importing; importing = null; if (!await db.lockAccount(a.id)) throw new Error('Hesap kilitlenemedi.'); if (s) db.storeSave(a.id, s.save); game.start(a, !s); });
+    return h('div', { class: 'side' }, card('s', h('h1', {}, first ? 'Papatya Sokağı Çiçekçisi' : 'Yeni hesap'), h('p', { class: 'dim' }, importing ? `Kayıt dosyası okundu: ${sum(importing.save)}. Bu cihaz için bir şifre belirle, kaldığın yerden devam et.` : first ? 'Büyükannenin eski çiçekçi dükkanı sana kaldı ama içerisi biraz dağınık. Hoş geldin!' : 'Her hesabın kendi dükkanı ve kaydı olur.'),
+      h('form', { class: 'col', onsubmit: (e) => { e.preventDefault(); go(); } }, nl, pl, kl, err, h('button', { class: 'btn go', type: 'submit' }, importing ? 'Kaldığım yerden devam et' : 'Hesabı aç ve başla'), !first && btn('Geri', () => { importing = null; close(); }), first && !importing && btn('Kayıt dosyası yükle', () => importFile())),
+      first && !importing && h('p', { class: 'dim', style: 'margin-top:12px' }, h('b', {}, 'Daha önce oynadın mı? '), 'Hesabın burada görünmüyorsa kaydın bu tarayıcıda değildir. Yedek dosyan varsa "Kayıt dosyası yükle" ile devam edebilirsin.'),
       h('p', { class: 'dim', style: 'margin-top:12px' }, 'Hesap yalnızca bu cihazda saklanır ve şifre kurtarılamaz. Başka yerde kullandığın bir şifreyi yazma.')));
   },
   password(a) {
@@ -97,6 +98,13 @@ const screens = {
       h('div', { class: 'row' }, btn('Oyunu sıfırla', busy(err, async () => { await auth(); open('confirm', 'Oyun baştan başlasın mı?', `${a.name} hesabındaki tüm ilerleme silinir ve geri alınamaz.`, 'Sıfırla', busy(err, async () => { await freeOrThrow(a.id); db.clearSave(a.id); close(); })); }), 'bad'),
         btn('Hesabı sil', busy(err, async () => { await auth(); open('confirm', 'Hesap silinsin mi?', `${a.name} hesabı ve oyun kaydı bu cihazdan silinir, geri alınamaz.`, 'Hesabı sil', busy(err, async () => { await freeOrThrow(a.id); db.deleteAccount(a.id); close(); close(); })); }), 'bad')))));
   },
+  // Kayıt dosyasını var olan hesaba yükler (inGame: oyundayken açık hesaba)
+  restore(a, imp, inGame) {
+    const cur = inGame ? game.serialize() : db.peek(a.id), has = cur && db.progress(cur) > 0, err = h('div', { class: 'err' }), [p, pl] = field(`${a.name} hesabının şifresi`, { type: 'password', maxLength: 64, 'data-auto': 1 });
+    const go = busy(err, async () => { if (!inGame) { await db.login(a.id, p.value); if (!await db.lockAccount(a.id)) throw new Error('Bu hesap başka bir sekmede açık. Önce orayı kapat.'); } if (has) db.exportSave(a.name, cur, '-onceki'); db.storeSave(a.id, imp.save); game.start(a, false); });
+    return h('div', { class: inGame ? '' : 'side' }, card('s', h('h2', {}, `${a.name} hesabına yükle`), h('p', {}, h('b', {}, 'Dosyadaki kayıt: '), sum(imp.save)), h('p', {}, h('b', {}, 'Bu hesaptaki kayıt: '), has ? sum(cur) : 'henüz çiçek yerleştirilmemiş'), has && h('p', { class: 'dim' }, 'Hesaptaki kaydın yerine dosyadaki geçer. Şimdiki kayıt önce yedek dosyası olarak indirilir.'),
+      h('form', { class: 'col', onsubmit: (e) => { e.preventDefault(); go(); } }, !inGame && pl, err, h('button', { class: 'btn go', type: 'submit' }, 'Yükle ve devam et'), !inGame && btn('Farklı adla yeni hesap aç', () => { importing = { ...imp, name: '' }; open('create', {}); }), btn('Vazgeç', close))));
+  },
   confirm(title, text, yes, fn) { return h('div', {}, card('s', h('h2', {}, title), h('p', {}, text), h('div', { class: 'row' }, btn('Vazgeç', close, '', { 'data-auto': 1 }), btn(yes, () => { close(); fn(); }, 'bad')))); },
   custom({ first } = {}) {
     const c = game.s.custom, set = (k, i) => { c[k] = i; game.rebuildPlayer(); refresh(); };
@@ -104,7 +112,7 @@ const screens = {
       h('div', { class: 'row', style: 'margin-top:14px' }, btn('Rastgele', () => { for (const [k, d] of Object.entries(CUSTOM)) c[k] = Math.floor(Math.random() * (d.colors || d.opts).length); if (c.hat === 4 && !game.s.door) c.hat = 1; game.rebuildPlayer(); refresh(); }), h('span', { class: 'sp' }), btn(first ? 'Dükkana gir' : 'Tamam', () => { close(); }, 'go'))));
   },
   pause() {
-    return h('div', {}, card('s', h('h2', {}, 'Çay molası'), h('p', { class: 'dim' }, `${game.acc.name} · oyun her hamlede otomatik kaydedilir.`), h('div', { class: 'col' }, updBtn(), btn('Devam et', close, 'go', { 'data-auto': 1 }), PAGES.map(([k, n]) => btn(n, () => open(k))), btn('Karakteri düzenle', () => open('custom', {})), btn('Ayarlar', () => open('settings')), btn('Nasıl oynanır?', () => open('help')), btn('Büyükannenin mektubu', () => open('letter')), btn('Kaydı dosyaya yedekle', () => db.exportSave(game.acc.name, game.serialize())), btn('Baştan başla', () => open('confirm', 'Oyun baştan başlasın mı?', 'Tüm ilerleme, yetenek ve başarımlar silinir. Karakterin aynı kalır.', 'Baştan başla', () => game.restart()), 'bad'), btn('Kaydet ve hesaptan çık', () => game.logout()))));
+    return h('div', {}, card('s', h('h2', {}, 'Çay molası'), h('p', { class: 'dim' }, `${game.acc.name} · oyun her hamlede otomatik kaydedilir.`), h('div', { class: 'col' }, updBtn(), btn('Devam et', close, 'go', { 'data-auto': 1 }), PAGES.map(([k, n]) => btn(n, () => open(k))), btn('Karakteri düzenle', () => open('custom', {})), btn('Ayarlar', () => open('settings')), btn('Nasıl oynanır?', () => open('help')), btn('Büyükannenin mektubu', () => open('letter')), btn('Kaydı dosyaya yedekle', () => db.exportSave(game.acc.name, game.serialize())), btn('Kayıt dosyası yükle', () => importFile(true)), btn('Baştan başla', () => open('confirm', 'Oyun baştan başlasın mı?', 'Tüm ilerleme, yetenek ve başarımlar silinir. Karakterin aynı kalır.', 'Baştan başla', () => game.restart()), 'bad'), btn('Kaydet ve hesaptan çık', () => game.logout()))));
   },
   settings() {
     const t = game.s.settings, r = (n, k, min, max, step) => h('div', { class: 'crow', style: 'grid-template-columns:190px 1fr' }, h('span', {}, n), h('input', { type: 'range', min, max, step, value: t[k], 'aria-label': n, oninput: (e) => { t[k] = +e.target.value; game.applySettings(); } }));
@@ -147,7 +155,8 @@ const screens = {
   finale() { return h('div', {}, card('m', h('h1', {}, 'Dükkan pırıl pırıl!'), h('p', {}, `${game.acc.name}, ${TOTAL} çiçeğin hepsi saksısında. Büyükannen seninle gurur duyardı.`), h('p', {}, `Toplam süre: ${dur(game.s.time)} · Sticker: ${game.s.stickers.length}/20 · Anahtar: ${game.s.keys.length}/10`), btn('Dükkanda gezinmeye devam et', close, 'go', { 'data-auto': 1 }))); },
 };
 async function freeOrThrow(id) { if (!await db.lockAccount(id)) throw new Error('Bu hesap başka bir sekmede açık. Önce orayı kapat.'); db.unlockAccount(); }
-function importFile() { const f = h('input', { type: 'file', accept: '.json,application/json' }); f.onchange = async () => { try { importing = await db.parseImport(f.files[0]); if (db.accounts().length) open('create', {}); else refresh(); } catch (e) { toast(e.message); } }; f.click(); }
+const sum = (s) => `${Math.round(db.progress(s) * s.state.length)} çiçek (%${pct(db.progress(s) * TOTAL)}), ${dur(s.time || 0)}, ${s.keys?.length || 0} anahtar`;
+function importFile(inGame) { const f = h('input', { type: 'file', accept: '.json,application/json' }); f.onchange = async () => { try { const imp = await db.parseImport(f.files[0]), a = inGame ? game.acc : db.findByName(imp.name); if (a) open('restore', a, imp, inGame); else { importing = imp; if (db.accounts().length) open('create', {}); else refresh(); } } catch (e) { toast(e.message); } }; f.click(); }
 
 /* ---------- güncelleme bildirimi ---------- */
 let upd = null; const updBtn = () => upd && btn(`🎁 Güncelleme geldi! Sürüm ${upd.version}`, () => open('update'), 'on');

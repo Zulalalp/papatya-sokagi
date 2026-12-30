@@ -13,6 +13,8 @@ async function hash(pw, salt) {
 export const accounts = () => { const l = read(ACC); return Array.isArray(l) ? l : []; };
 const norm = (n) => n.trim().toLocaleLowerCase('tr');
 
+export const findByName = (n) => accounts().find((a) => norm(a.name) === norm(n));
+
 export async function createAccount(name, pw, hint = '') {
   name = name.trim();
   if (name.length < 2) throw new Error('Kullanıcı adı en az 2 harf olmalı.');
@@ -63,13 +65,13 @@ export function lockAccount(id) {
 }
 export function unlockAccount() { release?.(); release = null; }
 
-export function exportSave(name, s) {
+export function exportSave(name, s, tag = '') {
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([JSON.stringify({ game: 'papatya-sokagi', name, save: s })], { type: 'application/json' }));
-  a.download = `papatya-sokagi-${name.replace(/[^\p{L}\p{N}_-]/gu, '_')}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  a.download = `papatya-sokagi-${name.replace(/[^\p{L}\p{N}_-]/gu, '_')}${tag}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 }
 export async function parseImport(file) {
   let d; try { d = JSON.parse(await file.text()); } catch { d = null; }
   if (d?.game !== 'papatya-sokagi' || !valid(d.save)) throw new Error('Bu dosya geçerli bir oyun kaydı değil.');
-  return d.save;
+  return { name: String(d.name || '').slice(0, 24), save: d.save };
 }
